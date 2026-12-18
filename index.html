@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Move the tower in twenty minutes, then explore the stacks and recursion behind the puzzle.">
+  <meta name="theme-color" content="#faf9f4">
+  <title>Tower of Hanoi: The 20-Minute Challenge!</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="hanoi-core.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <h1>Tower of Hanoi</h1>
+        <p class="subtitle">The 20-Minute Challenge!</p>
+      </div>
+      <section id="clock-panel" class="clock-panel" aria-label="Challenge timer">
+        <div>
+          <span class="clock-label">Time remaining</span>
+          <span class="clock-value" id="clock-value" role="timer" aria-live="off">20:00</span>
+        </div>
+        <div class="clock-controls">
+          <button class="button button-primary" id="start" type="button">Start Challenge</button>
+          <button class="button button-primary" id="summary" type="button" hidden>View Summary</button>
+          <span id="clock-status" role="status"></span>
+          <span class="visually-hidden" id="urgent-warning" role="alert"></span>
+        </div>
+      </section>
+    </header>
+
+    <div class="game-toolbar">
+      <div class="mode-group" role="group" aria-label="Mode">
+        <button type="button" data-mode="play" aria-pressed="true">Play Puzzle</button>
+        <button type="button" data-mode="learn" aria-pressed="false">Learning Mode</button>
+      </div>
+      <div class="difficulty-group" role="group" aria-label="Number of disks">
+        <button type="button" data-disks="3" aria-pressed="true">3 Disks</button>
+        <button type="button" data-disks="4" aria-pressed="false">4 Disks</button>
+        <button type="button" data-disks="5" aria-pressed="false">5 Disks</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="game-card" aria-labelledby="board-heading">
+        <div class="board-header">
+          <div>
+            <h2 id="board-heading">Puzzle board</h2>
+            <p id="board-instruction">Move all disks from Peg A to Peg C.</p>
+          </div>
+          <dl class="metrics">
+            <div>
+              <dt id="count-label">Moves</dt>
+              <dd id="count">0</dd>
+            </div>
+            <div>
+              <dt>Minimum moves</dt>
+              <dd id="minimum">7</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="stage" id="board" role="group" aria-label="Puzzle board">
+          <div class="peg-grid">
+            <button type="button" class="peg" data-peg="0" aria-pressed="false" disabled>
+              <span class="peg-post" aria-hidden="true"></span>
+              <span class="peg-base" aria-hidden="true"></span>
+              <span class="peg-label"><strong>Peg A</strong><span>Source</span></span>
+            </button>
+            <button type="button" class="peg" data-peg="1" aria-pressed="false" disabled>
+              <span class="peg-post" aria-hidden="true"></span>
+              <span class="peg-base" aria-hidden="true"></span>
+              <span class="peg-label"><strong>Peg B</strong><span>Spare</span></span>
+            </button>
+            <button type="button" class="peg" data-peg="2" aria-pressed="false" disabled>
+              <span class="peg-post" aria-hidden="true"></span>
+              <span class="peg-base" aria-hidden="true"></span>
+              <span class="peg-label"><strong>Peg C</strong><span>Target</span></span>
+            </button>
+          </div>
+          <div class="disks" id="disks" aria-hidden="true"></div>
+        </div>
+
+        <p class="feedback" id="feedback" role="status" aria-atomic="true">Press Start Challenge to begin.</p>
+
+        <div class="actions" id="play-actions">
+          <button type="button" class="button button-tint" id="hint" disabled>Hint</button>
+          <button type="button" class="button" id="undo" disabled>Undo</button>
+          <button type="button" class="button" id="restart" disabled>Restart Puzzle</button>
+        </div>
+        <div class="actions" id="learn-actions" hidden>
+          <button type="button" class="button" id="previous" disabled>Previous</button>
+          <button type="button" class="button button-tint" id="next" disabled>Next</button>
+          <button type="button" class="button" id="autoplay" disabled>Autoplay</button>
+          <button type="button" class="button" id="pause" disabled>Pause</button>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Stack and move details">
+        <section class="stack-card">
+          <div class="panel-heading">
+            <h2>Peg stacks</h2>
+            <span>Bottom to top</span>
+          </div>
+          <dl class="stack-list">
+            <div><dt>Peg A</dt><dd id="stack-a">[3, 2, 1]</dd></div>
+            <div><dt>Peg B</dt><dd id="stack-b">[]</dd></div>
+            <div><dt>Peg C</dt><dd id="stack-c">[]</dd></div>
+          </dl>
+          <p class="operations" id="operations"><code>peek()</code> reads the top disk.</p>
+        </section>
+
+        <section class="activity-card" id="play-panel" aria-labelledby="history-heading">
+          <div class="panel-heading">
+            <h2 id="history-heading">Move history</h2>
+            <span>Current puzzle</span>
+          </div>
+          <p class="empty-log" id="empty-log">No moves yet.</p>
+          <ol class="activity-list" id="history" tabindex="0" aria-label="Move history" hidden></ol>
+        </section>
+
+        <section class="activity-card" id="learn-panel" aria-labelledby="sequence-heading" hidden>
+          <div class="panel-heading">
+            <h2 id="sequence-heading">Solution steps</h2>
+            <span id="sequence-count">7 moves</span>
+          </div>
+          <div class="recursion-note">
+            <code id="recursive-call">H(3, A, C, B)</code>
+            <p id="recursive-explanation">Move the smaller tower to B, move disk 3 to C, then move the smaller tower to C.</p>
+          </div>
+          <ol class="activity-list solution-list" id="sequence" tabindex="0" aria-label="Optimal solution"></ol>
+        </section>
+      </aside>
+    </div>
+
+    <section class="theory" aria-labelledby="theory-heading">
+      <h2 id="theory-heading">Stacks and recursion</h2>
+      <div class="theory-grid">
+        <div>
+          <h3>One stack per peg</h3>
+          <p>Last in, first out (LIFO). Check both tops with <code>peek()</code>, then <code>pop()</code> the source disk and <code>push()</code> it onto the destination.</p>
+        </div>
+        <div>
+          <h3>Two smaller towers</h3>
+          <p>Move <em>n</em> − 1 disks to the spare peg. Move the largest disk to the target. Then move those <em>n</em> − 1 disks onto it. One disk needs one move.</p>
+        </div>
+        <div>
+          <h3>Minimum number of moves</h3>
+          <p class="equation"><i>S</i>(<i>n</i>) = 2<i>S</i>(<i>n</i> − 1) + 1 = 2<sup><i>n</i></sup> − 1</p>
+          <p>The smaller tower must move before the largest disk leaves A and again after it last reaches C. That gives two smaller transfers and at least one move of the largest disk.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="victory" class="modal" aria-labelledby="victory-title">
+    <h2 id="victory-title">Puzzle complete!</h2>
+    <p id="victory-text"></p>
+    <div class="actions">
+      <button id="victory-next" type="button" class="button button-primary" autofocus>Play 4 Disks</button>
+      <button id="victory-dismiss" type="button" class="button">Back to Board</button>
+    </div>
+  </dialog>
+
+  <dialog id="time-up" class="modal" aria-labelledby="time-up-title">
+    <h2 id="time-up-title">Time's up!</h2>
+    <p class="summary-label">Final summary</p>
+    <dl class="summary-stats">
+      <div><dt>Puzzles completed</dt><dd id="summary-puzzles">0</dd></div>
+      <div><dt>Difficulty levels cleared</dt><dd id="summary-levels">None</dd></div>
+      <div><dt>Total moves executed</dt><dd id="summary-moves">0</dd></div>
+      <div><dt>Hints used</dt><dd id="summary-hints">0</dd></div>
+    </dl>
+    <button id="summary-dismiss" type="button" class="button button-primary" autofocus>Review Board</button>
+  </dialog>
+</body>
+</html>
